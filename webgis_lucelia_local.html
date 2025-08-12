@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGIS Lucélia - Sistema de Informação Geográfica</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+        
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .container {
+            display: flex;
+            height: calc(100vh - 120px);
+        }
+        
+        .sidebar {
+            width: 300px;
+            background: white;
+            padding: 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            overflow-y: auto;
+        }
+        
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        
+        .basemap-control {
+            margin-bottom: 30px;
+        }
+        
+        .basemap-control h3 {
+            margin: 0 0 15px 0;
+            color: #333;
+            font-size: 1.2em;
+        }
+        
+        .basemap-option {
+            display: block;
+            margin: 10px 0;
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .basemap-option:hover {
+            background: #e9ecef;
+        }
+        
+        .basemap-option input {
+            margin-right: 8px;
+        }
+        
+        .layer-control {
+            margin-bottom: 30px;
+        }
+        
+        .layer-control h3 {
+            margin: 0 0 15px 0;
+            color: #333;
+            font-size: 1.2em;
+        }
+        
+        .layer-group {
+            margin: 10px 0;
+        }
+        
+        .layer-group label {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .layer-group label:hover {
+            background: #e9ecef;
+        }
+        
+        .layer-group input {
+            margin-right: 8px;
+        }
+        
+        .info-panel {
+            margin-top: 30px;
+        }
+        
+        .info-panel h3 {
+            margin: 0 0 15px 0;
+            color: #333;
+            font-size: 1.2em;
+        }
+        
+        .info-item {
+            margin: 8px 0;
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+        
+        .coordinates {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(255,255,255,0.9);
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+            z-index: 1000;
+        }
+        
+        .legend {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            font-size: 0.9em;
+            min-width: 200px;
+        }
+        
+        .legend h4 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            border: 1px solid #ccc;
+        }
+        
+        .debug-btn {
+            margin-top: 10px;
+            padding: 8px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+        
+        .debug-btn:hover {
+            background: #5a67d8;
+        }
+        
+        .file-input {
+            margin: 10px 0;
+            padding: 10px;
+            border: 2px dashed #ccc;
+            border-radius: 6px;
+            text-align: center;
+        }
+        
+        .file-input input {
+            display: none;
+        }
+        
+        .file-input label {
+            cursor: pointer;
+            color: #667eea;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌍 WebGIS Lucélia</h1>
+        <p>Sistema de Informação Geográfica - Município de Lucélia/SP</p>
+    </div>
+    
+    <div class="container">
+        <div class="sidebar">
+            <div class="basemap-control">
+                <h3>🗺️ Mapas de Fundo</h3>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="osm" checked>
+                    OpenStreetMap
+                </label>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="satellite">
+                    Google Satellite
+                </label>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="terrain">
+                    Google Terrain
+                </label>
+            </div>
+            
+            <div class="file-input">
+                <label for="lucelia-file">
+                    📁 Carregar Município (lucelia.geojson)
+                </label>
+                <input type="file" id="lucelia-file" accept=".geojson">
+            </div>
+            
+            <div class="file-input">
+                <label for="imoveis-file">
+                    📁 Carregar Imóveis (imoveis_rurais_lucelia.geojson)
+                </label>
+                <input type="file" id="imoveis-file" accept=".geojson">
+            </div>
+            
+            <div class="layer-control">
+                <h3>📊 Camadas</h3>
+                <div class="layer-group">
+                    <label>
+                        <input type="checkbox" id="lucelia-layer" checked>
+                        Município de Lucélia
+                    </label>
+                </div>
+                <div class="layer-group">
+                    <label>
+                        <input type="checkbox" id="imoveis-layer" checked>
+                        Imóveis Rurais (Todos)
+                    </label>
+                </div>
+                <div class="layer-group">
+                    <label>
+                        <input type="checkbox" id="status-layer">
+                        Imóveis por Status
+                    </label>
+                </div>
+                <div class="layer-group">
+                    <label>
+                        <input type="checkbox" id="area-layer">
+                        Imóveis por Área
+                    </label>
+                </div>
+            </div>
+            
+            <div class="info-panel">
+                <h3>ℹ️ Informações</h3>
+                <div class="info-item">
+                    <strong>Município:</strong> Lucélia - SP
+                </div>
+                <div class="info-item">
+                    <strong>Área Total:</strong> 314.81 km²
+                </div>
+                <div class="info-item">
+                    <strong>Região:</strong> Adamantina - Lucélia
+                </div>
+                <div class="info-item">
+                    <strong>Estado:</strong> São Paulo
+                </div>
+                <button id="debug-btn" class="debug-btn">
+                    🔍 Debug Camadas
+                </button>
+            </div>
+        </div>
+        
+        <div class="map-container">
+            <div id="map"></div>
+            <div class="coordinates" id="coordinates">Lat: 0, Lng: 0</div>
+            <div class="loading" id="loading">Carregando dados...</div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Inicializar o mapa
+        const map = L.map('map').setView([-21.6554435, -50.9367562], 12);
+        
+        // Definir os mapas de fundo
+        const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        });
+        
+        const satellite = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            attribution: '© Google Satellite'
+        });
+        
+        const terrain = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', {
+            attribution: '© Google Terrain'
+        });
+        
+        // Adicionar mapa base inicial
+        osm.addTo(map);
+        
+        // Variáveis para as camadas
+        let luceliaLayer = null;
+        let imoveisLayer = null;
+        let statusLayer = null;
+        let areaLayer = null;
+        
+        // Estilos para as camadas
+        const luceliaStyle = {
+            fillColor: '#667eea',
+            weight: 2,
+            opacity: 1,
+            color: '#4a5568',
+            fillOpacity: 0.3
+        };
+        
+        const imoveisStyle = {
+            fillColor: '#48bb78',
+            weight: 1,
+            opacity: 0.8,
+            color: '#38a169',
+            fillOpacity: 0.4
+        };
+        
+        // Estilos para camada por status
+        const statusStyles = {
+            'AT': { fillColor: '#48bb78', color: '#38a169' }, // Ativo - Verde
+            'CA': { fillColor: '#f56565', color: '#e53e3e' }, // Cancelado - Vermelho
+            'PE': { fillColor: '#ed8936', color: '#dd6b20' }, // Pendente - Laranja
+            'default': { fillColor: '#a0aec0', color: '#718096' } // Outros - Cinza
+        };
+        
+        // Estilos para camada por área
+        const areaStyles = {
+            'pequena': { fillColor: '#9f7aea', color: '#805ad5' }, // < 50 ha - Roxo
+            'media': { fillColor: '#f6ad55', color: '#ed8936' },   // 50-200 ha - Laranja
+            'grande': { fillColor: '#fc8181', color: '#f56565' },  // > 200 ha - Vermelho
+            'default': { fillColor: '#a0aec0', color: '#718096' }  // Outros - Cinza
+        };
+        
+        // Função para carregar dados GeoJSON de arquivo
+        function loadGeoJSONFromFile(file, style, layerName) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        console.log(`Dados carregados de ${file.name}:`, data);
+                        
+                        if (!data || !data.features || data.features.length === 0) {
+                            console.warn(`Nenhum dado encontrado em ${file.name}`);
+                            resolve(null);
+                            return;
+                        }
+                        
+                        const layer = L.geoJSON(data, {
+                            style: style,
+                            onEachFeature: function(feature, layer) {
+                                if (feature.properties) {
+                                    let popupContent = '<div style="font-family: Arial, sans-serif;">';
+                                    popupContent += '<h3 style="margin: 0 0 10px 0; color: #333;">' + layerName + '</h3>';
+                                    
+                                    for (let prop in feature.properties) {
+                                        if (feature.properties[prop] !== null && feature.properties[prop] !== undefined) {
+                                            popupContent += '<p style="margin: 5px 0;"><strong>' + prop + ':</strong> ' + feature.properties[prop] + '</p>';
+                                        }
+                                    }
+                                    popupContent += '</div>';
+                                    
+                                    layer.bindPopup(popupContent);
+                                }
+                            }
+                        });
+                        
+                        console.log(`Camada ${layerName} criada com ${layer.getLayers().length} features`);
+                        resolve(layer);
+                        
+                    } catch (error) {
+                        console.error(`Erro ao processar ${file.name}:`, error);
+                        reject(error);
+                    }
+                };
+                
+                reader.onerror = function() {
+                    reject(new Error('Erro ao ler arquivo'));
+                };
+                
+                reader.readAsText(file);
+            });
+        }
+        
+        // Função para criar camada por status
+        function createStatusLayer(data) {
+            try {
+                return L.geoJSON(data, {
+                    style: function(feature) {
+                        const status = feature.properties.ind_status || 'default';
+                        const style = statusStyles[status] || statusStyles['default'];
+                        return {
+                            fillColor: style.fillColor,
+                            weight: 1,
+                            opacity: 0.8,
+                            color: style.color,
+                            fillOpacity: 0.6
+                        };
+                    },
+                    onEachFeature: function(feature, layer) {
+                        if (feature.properties) {
+                            let popupContent = '<div style="font-family: Arial, sans-serif;">';
+                            popupContent += '<h3 style="margin: 0 0 10px 0; color: #333;">Imóvel por Status</h3>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Status:</strong> ' + (feature.properties.ind_status || 'N/A') + '</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Área:</strong> ' + (feature.properties.num_area || 'N/A') + ' ha</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Módulo Fiscal:</strong> ' + (feature.properties.mod_fiscal || 'N/A') + '</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Condição:</strong> ' + (feature.properties.des_condic || 'N/A') + '</p>';
+                            popupContent += '</div>';
+                            
+                            layer.bindPopup(popupContent);
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Erro ao criar camada por status:', error);
+                return null;
+            }
+        }
+        
+        // Função para criar camada por área
+        function createAreaLayer(data) {
+            try {
+                return L.geoJSON(data, {
+                    style: function(feature) {
+                        const area = parseFloat(feature.properties.num_area) || 0;
+                        let areaCategory = 'default';
+                        
+                        if (area < 50) {
+                            areaCategory = 'pequena';
+                        } else if (area >= 50 && area <= 200) {
+                            areaCategory = 'media';
+                        } else if (area > 200) {
+                            areaCategory = 'grande';
+                        }
+                        
+                        const style = areaStyles[areaCategory] || areaStyles['default'];
+                        return {
+                            fillColor: style.fillColor,
+                            weight: 1,
+                            opacity: 0.8,
+                            color: style.color,
+                            fillOpacity: 0.6
+                        };
+                    },
+                    onEachFeature: function(feature, layer) {
+                        if (feature.properties) {
+                            const area = parseFloat(feature.properties.num_area) || 0;
+                            let areaCategory = 'Não definida';
+                            
+                            if (area < 50) {
+                                areaCategory = 'Pequena (< 50 ha)';
+                            } else if (area >= 50 && area <= 200) {
+                                areaCategory = 'Média (50-200 ha)';
+                            } else if (area > 200) {
+                                areaCategory = 'Grande (> 200 ha)';
+                            }
+                            
+                            let popupContent = '<div style="font-family: Arial, sans-serif;">';
+                            popupContent += '<h3 style="margin: 0 0 10px 0; color: #333;">Imóvel por Área</h3>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Categoria:</strong> ' + areaCategory + '</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Área:</strong> ' + (feature.properties.num_area || 'N/A') + ' ha</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Módulo Fiscal:</strong> ' + (feature.properties.mod_fiscal || 'N/A') + '</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Status:</strong> ' + (feature.properties.ind_status || 'N/A') + '</p>';
+                            popupContent += '</div>';
+                            
+                            layer.bindPopup(popupContent);
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Erro ao criar camada por área:', error);
+                return null;
+            }
+        }
+        
+        // Event listeners para upload de arquivos
+        document.getElementById('lucelia-file').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const loading = document.getElementById('loading');
+                loading.style.display = 'block';
+                
+                try {
+                    luceliaLayer = await loadGeoJSONFromFile(file, luceliaStyle, 'Município de Lucélia');
+                    if (luceliaLayer) {
+                        // Remover camada anterior se existir
+                        if (map.hasLayer(luceliaLayer)) {
+                            map.removeLayer(luceliaLayer);
+                        }
+                        luceliaLayer.addTo(map);
+                        
+                        // Ajustar view
+                        if (luceliaLayer.getBounds) {
+                            map.fitBounds(luceliaLayer.getBounds(), { padding: [20, 20] });
+                        }
+                        
+                        console.log('Camada do município carregada com sucesso');
+                    }
+                } catch (error) {
+                    console.error('Erro ao carregar arquivo do município:', error);
+                    alert('Erro ao carregar arquivo do município');
+                } finally {
+                    loading.style.display = 'none';
+                }
+            }
+        });
+        
+        document.getElementById('imoveis-file').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const loading = document.getElementById('loading');
+                loading.style.display = 'block';
+                
+                try {
+                    imoveisLayer = await loadGeoJSONFromFile(file, imoveisStyle, 'Imóveis Rurais');
+                    if (imoveisLayer) {
+                        // Remover camada anterior se existir
+                        if (map.hasLayer(imoveisLayer)) {
+                            map.removeLayer(imoveisLayer);
+                        }
+                        imoveisLayer.addTo(map);
+                        
+                        // Criar camadas adicionais
+                        const data = JSON.parse(await new Promise((resolve) => {
+                            const reader = new FileReader();
+                            reader.onload = (e) => resolve(e.target.result);
+                            reader.readAsText(file);
+                        }));
+                        
+                        statusLayer = createStatusLayer(data);
+                        areaLayer = createAreaLayer(data);
+                        
+                        console.log('Camada de imóveis carregada com sucesso');
+                    }
+                } catch (error) {
+                    console.error('Erro ao carregar arquivo de imóveis:', error);
+                    alert('Erro ao carregar arquivo de imóveis');
+                } finally {
+                    loading.style.display = 'none';
+                }
+            }
+        });
+        
+        // Controles de camadas
+        document.getElementById('lucelia-layer').addEventListener('change', function() {
+            if (this.checked && luceliaLayer) {
+                map.addLayer(luceliaLayer);
+            } else if (!this.checked && luceliaLayer) {
+                map.removeLayer(luceliaLayer);
+            }
+        });
+        
+        document.getElementById('imoveis-layer').addEventListener('change', function() {
+            if (this.checked && imoveisLayer) {
+                map.addLayer(imoveisLayer);
+            } else if (!this.checked && imoveisLayer) {
+                map.removeLayer(imoveisLayer);
+            }
+        });
+        
+        document.getElementById('status-layer').addEventListener('change', function() {
+            if (this.checked && statusLayer) {
+                map.addLayer(statusLayer);
+            } else if (!this.checked && statusLayer) {
+                map.removeLayer(statusLayer);
+            }
+        });
+        
+        document.getElementById('area-layer').addEventListener('change', function() {
+            if (this.checked && areaLayer) {
+                map.addLayer(areaLayer);
+            } else if (!this.checked && areaLayer) {
+                map.removeLayer(areaLayer);
+            }
+        });
+        
+        // Controles de mapa base
+        document.querySelectorAll('input[name="basemap"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                // Remover todos os mapas base
+                map.removeLayer(osm);
+                map.removeLayer(satellite);
+                map.removeLayer(terrain);
+                
+                // Adicionar o mapa base selecionado
+                switch(this.value) {
+                    case 'osm':
+                        osm.addTo(map);
+                        break;
+                    case 'satellite':
+                        satellite.addTo(map);
+                        break;
+                    case 'terrain':
+                        terrain.addTo(map);
+                        break;
+                }
+            });
+        });
+        
+        // Atualizar coordenadas do mouse
+        map.on('mousemove', function(e) {
+            const coords = document.getElementById('coordinates');
+            coords.innerHTML = `Lat: ${e.latlng.lat.toFixed(6)}, Lng: ${e.latlng.lng.toFixed(6)}`;
+        });
+        
+        // Botão de debug
+        document.getElementById('debug-btn').addEventListener('click', function() {
+            console.log('=== DEBUG CAMADAS ===');
+            console.log('Lucélia Layer:', luceliaLayer);
+            console.log('Imóveis Layer:', imoveisLayer);
+            console.log('Status Layer:', statusLayer);
+            console.log('Area Layer:', areaLayer);
+            
+            if (luceliaLayer) {
+                console.log('Lucélia features:', luceliaLayer.getLayers().length);
+            }
+            if (imoveisLayer) {
+                console.log('Imóveis features:', imoveisLayer.getLayers().length);
+            }
+            if (statusLayer) {
+                console.log('Status features:', statusLayer.getLayers().length);
+            }
+            if (areaLayer) {
+                console.log('Area features:', areaLayer.getLayers().length);
+            }
+        });
+        
+        // Adicionar controle de escala
+        L.control.scale().addTo(map);
+        
+        // Adicionar legenda
+        const legend = L.control({ position: 'bottomright' });
+        
+        legend.onAdd = function(map) {
+            const div = L.DomUtil.create('div', 'legend');
+            div.innerHTML = `
+                <h4>Legenda</h4>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #667eea;"></div>
+                    <span>Município de Lucélia</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #48bb78;"></div>
+                    <span>Imóveis Rurais (Todos)</span>
+                </div>
+                <hr style="margin: 10px 0; border: 1px solid #ddd;">
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #48bb78;"></div>
+                    <span>Status: Ativo (AT)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #f56565;"></div>
+                    <span>Status: Cancelado (CA)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #ed8936;"></div>
+                    <span>Status: Pendente (PE)</span>
+                </div>
+                <hr style="margin: 10px 0; border: 1px solid #ddd;">
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #9f7aea;"></div>
+                    <span>Área: Pequena (< 50 ha)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #f6ad55;"></div>
+                    <span>Área: Média (50-200 ha)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #fc8181;"></div>
+                    <span>Área: Grande (> 200 ha)</span>
+                </div>
+            `;
+            return div;
+        };
+        
+        legend.addTo(map);
+    </script>
+</body>
+</html> 

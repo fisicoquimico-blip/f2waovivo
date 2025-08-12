@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGIS Lucélia - Sistema de Informação Geográfica</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            color: #2d3748;
+            padding: 15px 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.2em;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .header p {
+            margin: 5px 0 0 0;
+            font-size: 1em;
+            color: #718096;
+            font-weight: 500;
+        }
+        
+        .container {
+            display: flex;
+            height: calc(100vh - 80px);
+            gap: 0;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 2px 0 20px rgba(0,0,0,0.1);
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        
+        .sidebar-right {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: -2px 0 20px rgba(0,0,0,0.1);
+            padding: 20px;
+            overflow-y: auto;
+            border-left: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        
+        .map-container {
+            flex: 1;
+            position: relative;
+            background: #f7fafc;
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .layer-control {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+        
+        .layer-control h3 {
+            margin: 0 0 15px 0;
+            color: #2d3748;
+            font-size: 1.1em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .layer-group {
+            margin-bottom: 12px;
+        }
+        
+        .layer-group label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 500;
+            color: #4a5568;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .layer-group label:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: translateX(5px);
+        }
+        
+        .layer-group input[type="checkbox"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+            accent-color: #667eea;
+        }
+        
+        .basemap-control {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border: 1px solid rgba(102, 126, 234, 0.1);
+            margin-bottom: 20px;
+        }
+        
+        .basemap-control h3 {
+            margin: 0 0 15px 0;
+            color: #2d3748;
+            font-size: 1.1em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .basemap-option {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .basemap-option:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: translateX(5px);
+        }
+        
+        .basemap-option input[type="radio"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+            accent-color: #667eea;
+        }
+        
+        .info-panel {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+        
+        .info-panel h3 {
+            margin: 0 0 15px 0;
+            color: #2d3748;
+            font-size: 1.1em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .info-item {
+            margin-bottom: 12px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+        
+        .info-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 10px rgba(102, 126, 234, 0.2);
+        }
+        
+        .info-item strong {
+            color: #2d3748;
+            font-weight: 600;
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            padding: 25px 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-weight: 500;
+            color: #2d3748;
+        }
+        
+        .coordinates {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #2d3748;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .legend {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 12px;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            max-width: 250px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        
+        .legend h4 {
+            margin: 0 0 10px 0;
+            color: #2d3748;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            padding: 4px 0;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            border: 1px solid rgba(0,0,0,0.2);
+            border-radius: 3px;
+        }
+        
+        .legend-section {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        
+        .legend-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .legend-section h5 {
+            margin: 0 0 8px 0;
+            color: #4a5568;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        #debug-btn {
+            margin-top: 15px;
+            padding: 10px 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        
+        #debug-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5a67d8, #6b46c1);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🌍 WebGIS Lucélia</h1>
+        <p>Sistema de Informação Geográfica - Município de Lucélia/SP</p>
+    </div>
+    
+    <div class="container">
+        <div class="sidebar">
+            <div class="info-panel">
+                <h3>ℹ️ Informações</h3>
+                <div class="info-item">
+                    <strong>Município:</strong> Lucélia - SP
+                </div>
+                <div class="info-item">
+                    <strong>Área Total:</strong> 314.81 km²
+                </div>
+                <div class="info-item">
+                    <strong>Região:</strong> Adamantina - Lucélia
+                </div>
+                <div class="info-item">
+                    <strong>Estado:</strong> São Paulo
+                </div>
+                <button id="debug-btn" style="margin-top: 10px; padding: 8px 12px; background: #667eea; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    🔍 Debug Camadas
+                </button>
+            </div>
+        </div>
+        
+        <div class="sidebar-right">
+            <div class="basemap-control">
+                <h3>🗺️ Mapas de Fundo</h3>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="osm" checked>
+                    OpenStreetMap
+                </label>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="satellite">
+                    Google Satellite
+                </label>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="terrain">
+                    Google Terrain
+                </label>
+                <hr style="margin: 15px 0; border: 1px solid rgba(102, 126, 234, 0.2);">
+                <h4 style="margin: 10px 0; color: #4a5568; font-size: 0.9em;">🛰️ Imagens de Satélite</h4>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="sentinel2_rgb">
+                    World Imagery (Alta Resolução)
+                </label>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="sentinel2_false_color">
+                    Google Satellite
+                </label>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="sentinel2_ndvi">
+                    World Imagery (Alternativo)
+                </label>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="sentinel2_ndwi">
+                    Google Hybrid (Satélite + Rua)
+                </label>
+            </div>
+            
+            <div class="layer-control">
+                <h3>📊 Camadas</h3>
+                <div class="layer-group">
+                    <label>
+                        <input type="checkbox" id="lucelia-layer" checked>
+                        Município de Lucélia
+                    </label>
+                </div>
+                <div class="layer-group">
+                    <label>
+                        <input type="checkbox" id="imoveis-layer" checked>
+                        Imóveis Rurais (Todos)
+                    </label>
+                </div>
+                <div class="layer-group">
+                    <label>
+                        <input type="checkbox" id="status-layer">
+                        Imóveis por Status
+                    </label>
+                </div>
+                <div class="layer-group">
+                    <label>
+                        <input type="checkbox" id="area-layer">
+                        Imóveis por Área
+                    </label>
+                </div>
+            </div>
+            
+            <div class="info-panel">
+                <h3>ℹ️ Informações</h3>
+                <div class="info-item">
+                    <strong>Município:</strong> Lucélia - SP
+                </div>
+                <div class="info-item">
+                    <strong>Área Total:</strong> 314.81 km²
+                </div>
+                <div class="info-item">
+                    <strong>Região:</strong> Adamantina - Lucélia
+                </div>
+                <div class="info-item">
+                    <strong>Estado:</strong> São Paulo
+                </div>
+                <button id="debug-btn" style="margin-top: 10px; padding: 8px 12px; background: #667eea; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    🔍 Debug Camadas
+                </button>
+            </div>
+        </div>
+        
+        <div class="map-container">
+            <div id="map"></div>
+            <div class="coordinates" id="coordinates">Lat: 0, Lng: 0</div>
+            <div class="legend" id="legend">
+                <h4>🗺️ Legenda</h4>
+                <div class="legend-section">
+                    <h5>Carregando...</h5>
+                    <span style="color: #718096; font-style: italic;">Aguarde o carregamento dos dados</span>
+                </div>
+            </div>
+            <div class="loading" id="loading">Carregando dados...</div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Configuração da API Key do Sentinel Hub
+        // Para usar imagens reais do Sentinel-2, obtenha uma API key gratuita em:
+        // https://www.sentinel-hub.com/ e cole aqui:
+        const SENTINEL_API_KEY = ''; // Coloque sua API key aqui
+        
+        // Inicializar o mapa
+        const map = L.map('map').setView([-21.6554435, -50.9367562], 12);
+        
+        // Definir os mapas de fundo
+        const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        });
+        
+        const satellite = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            attribution: '© Google Satellite'
+        });
+        
+        const terrain = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', {
+            attribution: '© Google Terrain'
+        });
+        
+
+        
+        // Camadas de Imagens de Satélite (serviços públicos)
+        const sentinel2_rgb = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© World Imagery - Esri',
+            maxZoom: 19
+        });
+        
+        const sentinel2_false_color = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            attribution: '© Google Satellite',
+            maxZoom: 20
+        });
+        
+        const sentinel2_ndvi = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© World Imagery - Esri',
+            maxZoom: 19
+        });
+        
+        const sentinel2_ndwi = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            attribution: '© Google Hybrid',
+            maxZoom: 20
+        });
+        
+        // Função para criar camadas Sentinel-2 com API key (se disponível)
+        function createSentinelLayers() {
+            if (SENTINEL_API_KEY) {
+                // Se tiver API key, usar Sentinel Hub real
+                return {
+                    rgb: L.tileLayer(`https://services.sentinel-hub.com/ogc/wmts/1.0.0/default/EPSG:3857/sentinel-2-l2a/true_color/{z}/{y}/{x}.png?time=2023-01-01/2023-12-31&access_token=${SENTINEL_API_KEY}`, {
+                        attribution: '© Sentinel-2 RGB - ESA',
+                        maxZoom: 18
+                    }),
+                    false_color: L.tileLayer(`https://services.sentinel-hub.com/ogc/wmts/1.0.0/default/EPSG:3857/sentinel-2-l2a/false_color/{z}/{y}/{x}.png?time=2023-01-01/2023-12-31&access_token=${SENTINEL_API_KEY}`, {
+                        attribution: '© Sentinel-2 False Color - ESA',
+                        maxZoom: 18
+                    }),
+                    ndvi: L.tileLayer(`https://services.sentinel-hub.com/ogc/wmts/1.0.0/default/EPSG:3857/sentinel-2-l2a/ndvi/{z}/{y}/{x}.png?time=2023-01-01/2023-12-31&access_token=${SENTINEL_API_KEY}`, {
+                        attribution: '© Sentinel-2 NDVI - ESA',
+                        maxZoom: 18
+                    }),
+                    ndwi: L.tileLayer(`https://services.sentinel-hub.com/ogc/wmts/1.0.0/default/EPSG:3857/sentinel-2-l2a/ndwi/{z}/{y}/{x}.png?time=2023-01-01/2023-12-31&access_token=${SENTINEL_API_KEY}`, {
+                        attribution: '© Sentinel-2 NDWI - ESA',
+                        maxZoom: 18
+                    })
+                };
+            } else {
+                // Se não tiver API key, usar serviços públicos
+                return {
+                    rgb: sentinel2_rgb,
+                    false_color: sentinel2_false_color,
+                    ndvi: sentinel2_ndvi,
+                    ndwi: sentinel2_ndwi
+                };
+            }
+        }
+        
+        // Criar camadas Sentinel
+        const sentinelLayers = createSentinelLayers();
+        
+        // Adicionar mapa base inicial
+        osm.addTo(map);
+        
+        // Variáveis para as camadas
+        let luceliaLayer = null;
+        let imoveisLayer = null;
+        let statusLayer = null;
+        let areaLayer = null;
+        
+        // Estilos para as camadas
+        const luceliaStyle = {
+            fillColor: '#667eea',
+            weight: 2,
+            opacity: 1,
+            color: '#4a5568',
+            fillOpacity: 0.3
+        };
+        
+        const imoveisStyle = {
+            fillColor: '#48bb78',
+            weight: 1,
+            opacity: 0.8,
+            color: '#38a169',
+            fillOpacity: 0.4
+        };
+        
+        // Estilos para camada por status
+        const statusStyles = {
+            'AT': { fillColor: '#48bb78', color: '#38a169' }, // Ativo - Verde
+            'CA': { fillColor: '#f56565', color: '#e53e3e' }, // Cancelado - Vermelho
+            'PE': { fillColor: '#ed8936', color: '#dd6b20' }, // Pendente - Laranja
+            'default': { fillColor: '#a0aec0', color: '#718096' } // Outros - Cinza
+        };
+        
+        // Estilos para camada por área
+        const areaStyles = {
+            'pequena': { fillColor: '#9f7aea', color: '#805ad5' }, // < 50 ha - Roxo
+            'media': { fillColor: '#f6ad55', color: '#ed8936' },   // 50-200 ha - Laranja
+            'grande': { fillColor: '#fc8181', color: '#f56565' },  // > 200 ha - Vermelho
+            'default': { fillColor: '#a0aec0', color: '#718096' }  // Outros - Cinza
+        };
+        
+        // Função para carregar dados GeoJSON
+        async function loadGeoJSON(url, style, layerName) {
+            try {
+                console.log(`Tentando carregar: ${url}`);
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log(`Dados carregados de ${url}:`, data);
+                
+                if (!data || !data.features || data.features.length === 0) {
+                    console.warn(`Nenhum dado encontrado em ${url}`);
+                    return null;
+                }
+                
+                const layer = L.geoJSON(data, {
+                    style: style,
+                    onEachFeature: function(feature, layer) {
+                        if (feature.properties) {
+                            let popupContent = '<div style="font-family: Arial, sans-serif;">';
+                            popupContent += '<h3 style="margin: 0 0 10px 0; color: #333;">' + layerName + '</h3>';
+                            
+                            for (let prop in feature.properties) {
+                                if (feature.properties[prop] !== null && feature.properties[prop] !== undefined) {
+                                    popupContent += '<p style="margin: 5px 0;"><strong>' + prop + ':</strong> ' + feature.properties[prop] + '</p>';
+                                }
+                            }
+                            popupContent += '</div>';
+                            
+                            layer.bindPopup(popupContent);
+                        }
+                    }
+                });
+                
+                console.log(`Camada ${layerName} criada com ${layer.getLayers().length} features`);
+                return layer;
+                
+            } catch (error) {
+                console.error(`Erro ao carregar ${url}:`, error);
+                return null;
+            }
+        }
+        
+        // Função para criar camada por status
+        async function createStatusLayer() {
+            try {
+                const response = await fetch('imoveis_rurais_lucelia.geojson');
+                const data = await response.json();
+                
+                return L.geoJSON(data, {
+                    style: function(feature) {
+                        const status = feature.properties.ind_status || 'default';
+                        const style = statusStyles[status] || statusStyles['default'];
+                        return {
+                            fillColor: style.fillColor,
+                            weight: 1,
+                            opacity: 0.8,
+                            color: style.color,
+                            fillOpacity: 0.6
+                        };
+                    },
+                    onEachFeature: function(feature, layer) {
+                        if (feature.properties) {
+                            let popupContent = '<div style="font-family: Arial, sans-serif;">';
+                            popupContent += '<h3 style="margin: 0 0 10px 0; color: #333;">Imóvel por Status</h3>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Status:</strong> ' + (feature.properties.ind_status || 'N/A') + '</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Área:</strong> ' + (feature.properties.num_area || 'N/A') + ' ha</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Módulo Fiscal:</strong> ' + (feature.properties.mod_fiscal || 'N/A') + '</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Condição:</strong> ' + (feature.properties.des_condic || 'N/A') + '</p>';
+                            popupContent += '</div>';
+                            
+                            layer.bindPopup(popupContent);
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Erro ao criar camada por status:', error);
+                return null;
+            }
+        }
+        
+        // Função para criar camada por área
+        async function createAreaLayer() {
+            try {
+                const response = await fetch('imoveis_rurais_lucelia.geojson');
+                const data = await response.json();
+                
+                return L.geoJSON(data, {
+                    style: function(feature) {
+                        const area = parseFloat(feature.properties.num_area) || 0;
+                        let areaCategory = 'default';
+                        
+                        if (area < 50) {
+                            areaCategory = 'pequena';
+                        } else if (area >= 50 && area <= 200) {
+                            areaCategory = 'media';
+                        } else if (area > 200) {
+                            areaCategory = 'grande';
+                        }
+                        
+                        const style = areaStyles[areaCategory] || areaStyles['default'];
+                        return {
+                            fillColor: style.fillColor,
+                            weight: 1,
+                            opacity: 0.8,
+                            color: style.color,
+                            fillOpacity: 0.6
+                        };
+                    },
+                    onEachFeature: function(feature, layer) {
+                        if (feature.properties) {
+                            const area = parseFloat(feature.properties.num_area) || 0;
+                            let areaCategory = 'Não definida';
+                            
+                            if (area < 50) {
+                                areaCategory = 'Pequena (< 50 ha)';
+                            } else if (area >= 50 && area <= 200) {
+                                areaCategory = 'Média (50-200 ha)';
+                            } else if (area > 200) {
+                                areaCategory = 'Grande (> 200 ha)';
+                            }
+                            
+                            let popupContent = '<div style="font-family: Arial, sans-serif;">';
+                            popupContent += '<h3 style="margin: 0 0 10px 0; color: #333;">Imóvel por Área</h3>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Categoria:</strong> ' + areaCategory + '</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Área:</strong> ' + (feature.properties.num_area || 'N/A') + ' ha</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Módulo Fiscal:</strong> ' + (feature.properties.mod_fiscal || 'N/A') + '</p>';
+                            popupContent += '<p style="margin: 5px 0;"><strong>Status:</strong> ' + (feature.properties.ind_status || 'N/A') + '</p>';
+                            popupContent += '</div>';
+                            
+                            layer.bindPopup(popupContent);
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Erro ao criar camada por área:', error);
+                return null;
+            }
+        }
+        
+        // Carregar dados
+        async function loadData() {
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+            
+            try {
+                console.log('Iniciando carregamento dos dados...');
+                
+                // Carregar município de Lucélia
+                console.log('Carregando município de Lucélia...');
+                luceliaLayer = await loadGeoJSON('lucelia.geojson', luceliaStyle, 'Município de Lucélia');
+                if (luceliaLayer) {
+                    luceliaLayer.addTo(map);
+                    console.log('Camada do município adicionada com sucesso');
+                } else {
+                    console.error('Falha ao carregar camada do município');
+                }
+                
+                // Carregar imóveis rurais
+                console.log('Carregando imóveis rurais...');
+                imoveisLayer = await loadGeoJSON('imoveis_rurais_lucelia.geojson', imoveisStyle, 'Imóveis Rurais');
+                if (imoveisLayer) {
+                    imoveisLayer.addTo(map);
+                    console.log('Camada de imóveis adicionada com sucesso');
+                } else {
+                    console.error('Falha ao carregar camada de imóveis');
+                }
+                
+                // Criar camadas adicionais
+                console.log('Criando camadas por status...');
+                statusLayer = await createStatusLayer();
+                if (statusLayer) {
+                    console.log('Camada por status criada com sucesso');
+                }
+                
+                console.log('Criando camadas por área...');
+                areaLayer = await createAreaLayer();
+                if (areaLayer) {
+                    console.log('Camada por área criada com sucesso');
+                }
+                
+                // Ajustar view para mostrar todos os dados
+                if (luceliaLayer && imoveisLayer) {
+                    const bounds = L.featureGroup([luceliaLayer, imoveisLayer]).getBounds();
+                    map.fitBounds(bounds, { padding: [20, 20] });
+                    console.log('View ajustada para mostrar todos os dados');
+                }
+                
+                console.log('Carregamento concluído com sucesso!');
+                
+                // Atualizar legenda após carregamento
+                updateLegend();
+                
+            } catch (error) {
+                console.error('Erro ao carregar dados:', error);
+                alert('Erro ao carregar dados. Verifique o console para mais detalhes.');
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+        
+        // Controles de camadas
+        document.getElementById('lucelia-layer').addEventListener('change', function() {
+            if (this.checked && luceliaLayer) {
+                map.addLayer(luceliaLayer);
+            } else if (!this.checked && luceliaLayer) {
+                map.removeLayer(luceliaLayer);
+            }
+            updateLegend();
+        });
+        
+        document.getElementById('imoveis-layer').addEventListener('change', function() {
+            if (this.checked && imoveisLayer) {
+                map.addLayer(imoveisLayer);
+            } else if (!this.checked && imoveisLayer) {
+                map.removeLayer(imoveisLayer);
+            }
+            updateLegend();
+        });
+        
+        document.getElementById('status-layer').addEventListener('change', function() {
+            if (this.checked && statusLayer) {
+                map.addLayer(statusLayer);
+            } else if (!this.checked && statusLayer) {
+                map.removeLayer(statusLayer);
+            }
+            updateLegend();
+        });
+        
+        document.getElementById('area-layer').addEventListener('change', function() {
+            if (this.checked && areaLayer) {
+                map.addLayer(areaLayer);
+            } else if (!this.checked && areaLayer) {
+                map.removeLayer(areaLayer);
+            }
+            updateLegend();
+        });
+        
+        // Controles de mapa base
+        document.querySelectorAll('input[name="basemap"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                // Remover todos os mapas base
+                map.removeLayer(osm);
+                map.removeLayer(satellite);
+                map.removeLayer(terrain);
+                map.removeLayer(sentinelLayers.rgb);
+                map.removeLayer(sentinelLayers.false_color);
+                map.removeLayer(sentinelLayers.ndvi);
+                map.removeLayer(sentinelLayers.ndwi);
+                
+                // Adicionar o mapa base selecionado
+                switch(this.value) {
+                    case 'osm':
+                        osm.addTo(map);
+                        break;
+                    case 'satellite':
+                        satellite.addTo(map);
+                        break;
+                    case 'terrain':
+                        terrain.addTo(map);
+                        break;
+                    case 'sentinel2_rgb':
+                        sentinelLayers.rgb.addTo(map);
+                        break;
+                    case 'sentinel2_false_color':
+                        sentinelLayers.false_color.addTo(map);
+                        break;
+                    case 'sentinel2_ndvi':
+                        sentinelLayers.ndvi.addTo(map);
+                        break;
+                    case 'sentinel2_ndwi':
+                        sentinelLayers.ndwi.addTo(map);
+                        break;
+                }
+                
+                // Atualizar legenda
+                updateLegend();
+            });
+        });
+        
+        // Atualizar coordenadas do mouse
+        map.on('mousemove', function(e) {
+            const coords = document.getElementById('coordinates');
+            coords.innerHTML = `Lat: ${e.latlng.lat.toFixed(6)}, Lng: ${e.latlng.lng.toFixed(6)}`;
+        });
+        
+        // Carregar dados quando a página carregar
+        document.addEventListener('DOMContentLoaded', loadData);
+        
+        // Botão de debug
+        document.getElementById('debug-btn').addEventListener('click', function() {
+            console.log('=== DEBUG CAMADAS ===');
+            console.log('Lucélia Layer:', luceliaLayer);
+            console.log('Imóveis Layer:', imoveisLayer);
+            console.log('Status Layer:', statusLayer);
+            console.log('Area Layer:', areaLayer);
+            
+            if (luceliaLayer) {
+                console.log('Lucélia features:', luceliaLayer.getLayers().length);
+            }
+            if (imoveisLayer) {
+                console.log('Imóveis features:', imoveisLayer.getLayers().length);
+            }
+            if (statusLayer) {
+                console.log('Status features:', statusLayer.getLayers().length);
+            }
+            if (areaLayer) {
+                console.log('Area features:', areaLayer.getLayers().length);
+            }
+            
+            // Testar carregamento dos arquivos
+            fetch('lucelia.geojson')
+                .then(response => response.json())
+                .then(data => console.log('lucelia.geojson carregado:', data.features ? data.features.length : 'sem features'))
+                .catch(error => console.error('Erro ao carregar lucelia.geojson:', error));
+                
+            fetch('imoveis_rurais_lucelia.geojson')
+                .then(response => response.json())
+                .then(data => console.log('imoveis_rurais_lucelia.geojson carregado:', data.features ? data.features.length : 'sem features'))
+                .catch(error => console.error('Erro ao carregar imoveis_rurais_lucelia.geojson:', error));
+        });
+        
+        // Adicionar controle de escala
+        L.control.scale().addTo(map);
+        
+        // Função para atualizar legenda dinâmica
+        function updateLegend() {
+            const legendContainer = document.getElementById('legend');
+            if (!legendContainer) return;
+            
+            let legendHTML = '<h4>🗺️ Legenda</h4>';
+            
+            // Verificar camadas ativas
+            const luceliaActive = document.getElementById('lucelia-layer')?.checked;
+            const imoveisActive = document.getElementById('imoveis-layer')?.checked;
+            const statusActive = document.getElementById('status-layer')?.checked;
+            const areaActive = document.getElementById('area-layer')?.checked;
+            
+            // Verificar mapa base ativo
+            const activeBasemap = document.querySelector('input[name="basemap"]:checked')?.value;
+            
+            // Seção de mapa base
+            if (activeBasemap && activeBasemap.includes('sentinel2')) {
+                legendHTML += '<div class="legend-section">';
+                legendHTML += '<h5>🛰️ Imagens de Satélite</h5>';
+                
+                switch(activeBasemap) {
+                    case 'sentinel2_rgb':
+                        legendHTML += '<span style="color: #4a5568; font-size: 11px;">World Imagery - Alta resolução</span>';
+                        break;
+                    case 'sentinel2_false_color':
+                        legendHTML += '<span style="color: #4a5568; font-size: 11px;">Google Satellite</span>';
+                        break;
+                    case 'sentinel2_ndvi':
+                        legendHTML += '<span style="color: #4a5568; font-size: 11px;">World Imagery - Alternativo</span>';
+                        break;
+                    case 'sentinel2_ndwi':
+                        legendHTML += '<span style="color: #4a5568; font-size: 11px;">Google Hybrid (Satélite + Rua)</span>';
+                        break;
+                }
+                legendHTML += '</div>';
+            }
+            
+            // Seção de camadas básicas
+            if (luceliaActive || imoveisActive) {
+                legendHTML += '<div class="legend-section">';
+                legendHTML += '<h5>Camadas Principais</h5>';
+                
+                if (luceliaActive) {
+                    legendHTML += '<div class="legend-item">';
+                    legendHTML += '<div class="legend-color" style="background-color: #667eea;"></div>';
+                    legendHTML += '<span>Município de Lucélia</span>';
+                    legendHTML += '</div>';
+                }
+                
+                if (imoveisActive) {
+                    legendHTML += '<div class="legend-item">';
+                    legendHTML += '<div class="legend-color" style="background-color: #48bb78;"></div>';
+                    legendHTML += '<span>Imóveis Rurais (Todos)</span>';
+                    legendHTML += '</div>';
+                }
+                
+                legendHTML += '</div>';
+            }
+            
+            // Seção de status
+            if (statusActive) {
+                legendHTML += '<div class="legend-section">';
+                legendHTML += '<h5>Status dos Imóveis</h5>';
+                legendHTML += '<div class="legend-item">';
+                legendHTML += '<div class="legend-color" style="background-color: #48bb78;"></div>';
+                legendHTML += '<span>Ativo (AT)</span>';
+                legendHTML += '</div>';
+                legendHTML += '<div class="legend-item">';
+                legendHTML += '<div class="legend-color" style="background-color: #f56565;"></div>';
+                legendHTML += '<span>Cancelado (CA)</span>';
+                legendHTML += '</div>';
+                legendHTML += '<div class="legend-item">';
+                legendHTML += '<div class="legend-color" style="background-color: #ed8936;"></div>';
+                legendHTML += '<span>Pendente (PE)</span>';
+                legendHTML += '</div>';
+                legendHTML += '</div>';
+            }
+            
+            // Seção de área
+            if (areaActive) {
+                legendHTML += '<div class="legend-section">';
+                legendHTML += '<h5>Tamanho da Área</h5>';
+                legendHTML += '<div class="legend-item">';
+                legendHTML += '<div class="legend-color" style="background-color: #9f7aea;"></div>';
+                legendHTML += '<span>Pequena (< 50 ha)</span>';
+                legendHTML += '</div>';
+                legendHTML += '<div class="legend-item">';
+                legendHTML += '<div class="legend-color" style="background-color: #f6ad55;"></div>';
+                legendHTML += '<span>Média (50-200 ha)</span>';
+                legendHTML += '</div>';
+                legendHTML += '<div class="legend-item">';
+                legendHTML += '<div class="legend-color" style="background-color: #fc8181;"></div>';
+                legendHTML += '<span>Grande (> 200 ha)</span>';
+                legendHTML += '</div>';
+                legendHTML += '</div>';
+            }
+            
+            // Se nenhuma camada estiver ativa
+            if (!luceliaActive && !imoveisActive && !statusActive && !areaActive) {
+                legendHTML += '<div class="legend-section">';
+                legendHTML += '<h5>Nenhuma Camada Ativa</h5>';
+                legendHTML += '<span style="color: #718096; font-style: italic;">Selecione uma camada para ver a legenda</span>';
+                legendHTML += '</div>';
+            }
+            
+            legendContainer.innerHTML = legendHTML;
+        }
+    </script>
+</body>
+</html> 

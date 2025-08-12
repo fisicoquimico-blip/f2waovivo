@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste GeoJSON</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map { height: 500px; width: 100%; }
+        .info { padding: 20px; background: #f0f0f0; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Teste de Carregamento GeoJSON</h1>
+    
+    <div class="info">
+        <h3>Status dos Arquivos:</h3>
+        <div id="status"></div>
+    </div>
+    
+    <div id="map"></div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([-21.6554435, -50.9367562], 12);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        const statusDiv = document.getElementById('status');
+        
+        async function testFile(filename) {
+            try {
+                const response = await fetch(filename);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                const featureCount = data.features ? data.features.length : 0;
+                
+                statusDiv.innerHTML += `<p>✅ ${filename}: ${featureCount} features carregadas</p>`;
+                
+                if (featureCount > 0) {
+                    const layer = L.geoJSON(data, {
+                        style: { fillColor: '#ff0000', weight: 2, opacity: 1, color: '#000000', fillOpacity: 0.3 }
+                    });
+                    layer.addTo(map);
+                    
+                    if (layer.getBounds) {
+                        map.fitBounds(layer.getBounds());
+                    }
+                }
+                
+                return true;
+            } catch (error) {
+                statusDiv.innerHTML += `<p>❌ ${filename}: Erro - ${error.message}</p>`;
+                return false;
+            }
+        }
+        
+        async function runTests() {
+            statusDiv.innerHTML = '<p>Testando carregamento dos arquivos...</p>';
+            
+            await testFile('lucelia.geojson');
+            await testFile('imoveis_rurais_lucelia.geojson');
+            
+            statusDiv.innerHTML += '<p><strong>Teste concluído!</strong></p>';
+        }
+        
+        runTests();
+    </script>
+</body>
+</html> 
